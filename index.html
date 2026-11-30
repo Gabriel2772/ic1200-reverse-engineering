@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transpaleteira IC1200 3D</title>
+<style>
+/* VOICE work: janela de CAD mecânico, sóbria e exata
+   IDEA a montagem aberta num software de CAD 3D: árvore de componentes, barra de comandos, viewport em degradê, tríade XYZ, lista de materiais
+   PICTURE a montagem sombreada com arestas, girável, explodida com linhas de explosão e balões
+   COLOUR cinza de interface, viewport azul-acinzentado→branco, laranja da pintura da máquina, azul de seleção
+   TYPE fonte de sistema estilo Segoe UI, tabela em caixa alta como na lista de materiais
+   LAYOUT laptop: barra de comandos no topo, árvore à esquerda, viewport à direita; celular: comandos rolando, viewport, árvore, tabela */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#1e1f22);--ui:light-dark(#f7f7f8,#2a2c30);--ink:light-dark(#1f2124,#e4e6ea);--mut:light-dark(#60656d,#9aa1ab);--line:light-dark(#cfd3d8,#3a3d43);--hov:light-dark(#e3eefb,#2c3a4c);--sel:light-dark(#cce3fa,#23466e);--selb:#2f7fd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px max(2vw,16px);background:var(--ui);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(20px,2.6vw,26px);font-weight:600;margin:0;letter-spacing:-.01em}
+.title span{color:var(--mut);font-size:14px}
+.cmd{display:flex;gap:4px;align-items:stretch;overflow-x:auto;padding:6px max(2vw,10px);background:var(--ui);border-bottom:1px solid var(--line);scrollbar-width:thin}
+.cmd button{flex:none;display:grid;justify-items:center;align-content:center;gap:2px;min-width:68px;min-height:56px;padding:4px 8px;font:500 12px/1.2 inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:4px;cursor:pointer}
+.cmd button:hover,.hud button:hover{background:var(--hov);border-color:var(--line)}
+.cmd button[aria-pressed=true],.hud button[aria-pressed=true]{background:var(--sel);border-color:var(--selb)}
+.cmd svg,.hud svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.sep{flex:none;width:1px;background:var(--line);margin:4px 4px}
+.sl{flex:none;display:grid;align-content:center;gap:0;padding:0 8px;font-size:12px;color:var(--mut);width:170px}
+.sl b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:26px;accent-color:var(--selb)}
+button:focus-visible,input:focus-visible,svg:focus-visible,select:focus-visible{outline:2px solid var(--selb);outline-offset:1px}
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.app{grid-template-columns:270px minmax(0,1fr)}.tree{order:-1;border-right:1px solid var(--line);max-height:clamp(420px,70svh,760px);overflow:auto}}
+.tree{background:var(--ui);padding:8px 6px 12px;font-size:14px}
+.tree .root{font-weight:600;padding:6px 8px;display:flex;gap:6px;align-items:center}
+.tree ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px dotted var(--line);margin-left:16px}
+.tree button{width:100%;display:flex;align-items:center;gap:6px;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:3px;padding:3px 6px;min-height:32px;cursor:pointer}
+.tree button:hover{background:var(--hov)}
+.tree button[aria-pressed=true]{background:var(--sel);border-color:var(--selb)}
+.tree i{flex:none;width:16px;height:16px}
+.tree em{font-style:normal;color:var(--mut)}
+.vp{position:relative;height:clamp(400px,70svh,760px);background:linear-gradient(#b9c6d6,#dfe5ec 55%,#fff);touch-action:none;user-select:none;overflow:hidden}
+.vp>svg{position:absolute;inset:0;width:100%;height:100%;cursor:default;outline:none}
+.hud{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px;background:rgb(255 255 255/.82);border:1px solid #c3cad3;border-radius:5px;color:#26292d;z-index:2}
+.hud button{display:grid;place-items:center;width:44px;height:40px;background:transparent;border:1px solid transparent;border-radius:3px;color:inherit;cursor:pointer}
+.menu{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#fff;color:#1f2124;border:1px solid #b9c1cb;border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.18);padding:4px;z-index:3;min-width:220px}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;font:14px "Segoe UI",system-ui,sans-serif;background:none;border:0;border-radius:3px;padding:8px 10px;min-height:40px;cursor:pointer;color:inherit}
+.menu button:hover{background:#e3eefb}
+.menu kbd{margin-left:auto;color:#7a808a;font:12px inherit}
+.prop{position:absolute;right:8px;bottom:8px;width:min(300px,calc(100% - 16px));background:rgb(255 255 255/.94);color:#1f2124;border:1px solid #b9c1cb;border-top:3px solid var(--selb);border-radius:4px;padding:10px 12px;font-size:13px;z-index:2;box-shadow:0 4px 14px rgb(0 0 0/.12)}
+.prop h3{margin:0 28px 6px 0;font-size:15px;font-weight:600}
+.prop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0}
+.prop dt{color:#60656d}.prop dd{margin:0}
+.prop .x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:none;font-size:18px;cursor:pointer;color:#555}
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;padding:5px max(2vw,12px);font-size:12px;color:var(--mut);background:var(--ui);border-top:1px solid var(--line)}
+.band{padding:22px max(2vw,16px) 8px}
+h2{font-size:18px;font-weight:600;margin:0 0 10px}
+.scroll{overflow-x:auto;background:#fff;border:1px solid #9aa2ad}
+table.bom{border-collapse:collapse;width:100%;min-width:560px;font-size:13px;color:#1f2124;background:#fff}
+.bom th,.bom td{border:1px solid #9aa2ad;padding:5px 8px;text-align:left;vertical-align:top}
+.bom thead th{background:#e6e9ed;text-transform:uppercase;font-size:12px;font-weight:600;letter-spacing:.02em}
+.bom caption{caption-side:top;text-align:left;font-weight:600;padding:6px 8px;text-transform:uppercase;font-size:12px;background:#f2f4f6;border:1px solid #9aa2ad;border-bottom:0}
+.bom td.c{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bom tr.hit td{background:#d6e8fb}
+.bom tbody tr{cursor:pointer}
+footer{padding:12px max(2vw,16px) 28px;color:var(--mut);font-size:13px}
+footer p{margin:4px 0;max-width:920px}
+@media(max-width:600px){.hud{top:6px}.prop{left:8px;right:8px;width:auto}.vp{height:clamp(360px,54svh,520px)}}
+</style>
+</head>
+<body>
+<header class="title"><h1>Transpaleteira todo-terreno IC1200</h1><span>Montagem · 29 componentes · 22 peças · capacidade 1.200 kg</span></header>
+<nav class="cmd" aria-label="Comandos">
+  <button id="bExp" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="13" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><path d="M10 13l4-2M7 10V6h4M17 14v4h-4" stroke-dasharray="2 2"/></svg>Vista explodida</button>
+  <div class="sl"><label for="rEx">Explosão <b id="oEx">0%</b></label><input id="rEx" type="range" min="0" max="100" value="0"></div>
+  <span class="sep"></span>
+  <button id="bLiftBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 20V6M5 20h15M5 14h12M12 4l3 3-3 3M15 7H9"/></svg>Elevar lanças</button>
+  <div class="sl"><label for="rLift">Elevação <b id="oLift">0 mm</b></label><input id="rLift" type="range" min="0" max="250" step="5" value="0"></div>
+  <span class="sep"></span>
+  <button id="bBal" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="15" cy="9" r="6"/><path d="M10.5 13 4 20"/><path d="M14 7l1.5-1v6"/></svg>Balões</button>
+  <button id="bIso" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Isolar</button>
+  <button id="bRot" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h4"/></svg>Girar</button>
+</nav>
+<main class="app">
+  <section aria-label="Área gráfica">
+    <div class="vp" id="vp">
+      <svg id="sv" tabindex="0" role="img" aria-label="Modelo 3D da transpaleteira. Arraste para girar, botão direito ou dois dedos para mover, roda ou pinça para zoom."></svg>
+      <div class="hud" id="hud">
+        <button id="hFit" title="Zoom para ajustar (F)" aria-label="Zoom para ajustar"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="11" cy="11" r="3.5"/><path d="m13.5 13.5 3 3"/></svg></button>
+        <button id="hView" title="Orientação da vista" aria-label="Orientação da vista" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></button>
+        <button id="hStyle" title="Estilo de exibição" aria-label="Estilo de exibição" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12v9l8-4.5v-9z" fill="currentColor" fill-opacity=".6"/><path d="M4 7.5 12 12l8-4.5"/></svg></button>
+      </div>
+      <div class="menu" id="mView" hidden></div>
+      <div class="menu" id="mStyle" hidden></div>
+      <div class="prop" id="prop" hidden></div>
+    </div>
+    <div class="status"><span id="stL">Editando montagem</span><span id="stR">Trimétrica · MMGS</span></div>
+  </section>
+  <aside class="tree" aria-label="Árvore de componentes">
+    <div class="root"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1.5" y="5" width="6" height="6" fill="#e9a23b" stroke="#7a5212"/><rect x="8.5" y="5" width="6" height="6" fill="#c9d3de" stroke="#56606b"/></svg>Transpaleteira IC1200 (Padrão)</div>
+    <ul id="tlist"></ul>
+  </aside>
+</main>
+<section class="band">
+  <h2>Lista de materiais</h2>
+  <div class="scroll"><table class="bom" id="bom"><caption>Transpaleteira IC1200 · lista de materiais da montagem</caption><thead><tr><th>Nº do item</th><th>Nº da peça</th><th>Descrição</th><th>Material</th><th>Qtd.</th></tr></thead><tbody></tbody></table></div>
+</section>
+<footer>
+  <p>Dimensões da ficha IW8 IC1200 (site e PDF): 1.795 × 1.640 × 1.165 mm, lanças 1.110 × 76,2 mm reguláveis de 196 a 696 mm, elevação máxima 250 mm. Modelo esquemático para entender peças e montagem; não substitui desenho de fabricação.</p>
+  <p>Mouse: botão esquerdo gira, botão direito ou Shift move, roda dá zoom, duplo clique ajusta. Toque: um dedo gira, dois dedos movem e dão zoom.</p>
+</footer>
+<script>
+{
+const R=Math.PI/180,TAU=Math.PI*2;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+
+/* ---------- geometria: cada face orientada para fora de um ponto interno ---------- */
+let M;
+function face(p,ref){let n=[0,0,0],c=[0,0,0];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);c=add(c,a)}
+  c=mul(c,1/p.length);n=nrm(n);if(dot(n,sub(c,ref))<0){p=p.slice().reverse();n=mul(n,-1)}M.push({p,n,c})}
+function hexa(P,ref){[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]].forEach(f=>face(f.map(i=>P[i]),ref))}
+function B(x0,x1,y0,y1,z0,z1,nx=1,ny=1,nz=1){[x0,x1]=[Math.min(x0,x1),Math.max(x0,x1)];[y0,y1]=[Math.min(y0,y1),Math.max(y0,y1)];[z0,z1]=[Math.min(z0,z1),Math.max(z0,z1)];
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){const a=x0+(x1-x0)*i/nx,b=x0+(x1-x0)*(i+1)/nx,c=y0+(y1-y0)*j/ny,d=y0+(y1-y0)*(j+1)/ny,e=z0+(z1-z0)*k/nz,f=z0+(z1-z0)*(k+1)/nz;
+  const P=[];for(let q=0;q<8;q++)P.push([q&1?b:a,q&2?d:c,q&4?f:e]);hexa(P,[(a+b)/2,(c+d)/2,(e+f)/2])}}
+function beam(p0,p1,w,h,side){const a=nrm(sub(p1,p0)),s=nrm(sub(side,mul(a,dot(side,a)))),u=crs(a,s),L=Math.hypot(...sub(p1,p0)),c=mul(add(p0,p1),.5),P=[];
+  for(let q=0;q<8;q++)P.push(add(add(add(c,mul(a,(q&1?.5:-.5)*L)),mul(s,(q&2?.5:-.5)*w)),mul(u,(q&4?.5:-.5)*h)));hexa(P,c)}
+function basis(a){const t=Math.abs(a[2])<.9?[0,0,1]:[1,0,0],e1=nrm(crs(a,t));return[e1,crs(a,e1)]}
+function cyl(p0,p1,r,n=20){const a=nrm(sub(p1,p0)),[e1,e2]=basis(a),m=mul(add(p0,p1),.5),A=[],C=[];
+  for(let i=0;i<n;i++){const t=i/n*TAU,o=add(mul(e1,Math.cos(t)*r),mul(e2,Math.sin(t)*r));A.push(add(p0,o));C.push(add(p1,o))}
+  for(let i=0;i<n;i++)face([A[i],A[(i+1)%n],C[(i+1)%n],C[i]],m);face(A,m);face(C,m)}
+function plate(poly,y0,y1){const A=poly.map(([x,z])=>[x,y0,z]),C=poly.map(([x,z])=>[x,y1,z]),k=poly.length;
+  const c=[poly.reduce((s,p)=>s+p[0],0)/k,(y0+y1)/2,poly.reduce((s,p)=>s+p[1],0)/k];face(A,c);face(C,c);for(let i=0;i<k;i++)face([A[i],A[(i+1)%k],C[(i+1)%k],C[i]],c)}
+function lathe(c,ax,prof,n=20){const[e1,e2]=basis(ax),pt=(r,a,t)=>add(c,add(mul(ax,a),add(mul(e1,r*Math.cos(t)),mul(e2,r*Math.sin(t))))),K=prof.length;
+  for(let i=0;i<n;i++){const t0=i/n*TAU,t1=(i+1)/n*TAU;for(let j=0;j<K;j++){const[r0,a0]=prof[j],[r1,a1]=prof[(j+1)%K];face([pt(r0,a0,t0),pt(r1,a1,t0),pt(r1,a1,t1),pt(r0,a0,t1)],c)}}}
+function sweep(P,sec,closed=false){const N=P.length,rings=P.map((p,i)=>{
+    const pv=closed?P[(i-1+N)%N]:P[Math.max(i-1,0)],nx=closed?P[(i+1)%N]:P[Math.min(i+1,N-1)];
+    let t1=nrm(sub(p,pv)),t2=nrm(sub(nx,p));if(!closed&&i==0)t1=t2;if(!closed&&i==N-1)t2=t1;
+    const t=nrm(add(t1,t2)),s=nrm(crs(t,Math.abs(t[2])<.95?[0,0,1]:[1,0,0])),u=crs(s,t),ch=Math.max(.35,dot(t,t1));
+    let m=sub(t2,t1);const ml=Math.hypot(...m);m=ml>1e-6?mul(m,1/ml):null;
+    return sec.map(([a,b])=>{let o=add(mul(s,a),mul(u,b));if(m)o=add(o,mul(m,dot(o,m)*(1/ch-1)));return add(p,o)})});
+  const K=sec.length;for(let i=0;i<(closed?N:N-1);i++){const A=rings[i],C=rings[(i+1)%N],ref=mul(add(P[i],P[(i+1)%N]),.5);for(let j=0;j<K;j++)face([A[j],A[(j+1)%K],C[(j+1)%K],C[j]],ref)}
+  if(!closed){face(rings[0],add(P[0],mul(nrm(sub(P[1],P[0])),5)));face(rings[N-1],add(P[N-1],mul(nrm(sub(P[N-2],P[N-1])),5)))}}
+const arc=(cx,cy,z,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*R;return[cx+r*Math.cos(a),cy+r*Math.sin(a),z]});
+const circ=(r,n)=>Array.from({length:n},(_,i)=>[r*Math.cos(i/n*TAU),r*Math.sin(i/n*TAU)]);
+
+/* arestas: some faces internas coincidentes; marca, por aresta, o vizinho suave (ou -1 = aresta viva) */
+const kv=p=>p[0].toFixed(1)+","+p[1].toFixed(1)+","+p[2].toFixed(1);
+function finish(f){const sig=new Map();f.forEach((F,i)=>{const k=F.p.map(kv).sort().join("|");sig.has(k)?sig.get(k).push(i):sig.set(k,[i])});
+  const drop=new Set();for(const v of sig.values())if(v.length>1)v.forEach(i=>drop.add(i));f=f.filter((_,i)=>!drop.has(i));
+  const em=new Map(),ek=(a,b)=>a<b?a+"#"+b:b+"#"+a;
+  f.forEach((F,i)=>{F.k=F.p.map(kv);F.k.forEach((a,j)=>{const k=ek(a,F.k[(j+1)%F.k.length]);em.has(k)?em.get(k).push(i):em.set(k,[i])})});
+  f.forEach((F,i)=>{let s=F.n;F.e=F.k.map((a,j)=>{let nb=-1,best=.82;for(const o of em.get(ek(a,F.k[(j+1)%F.k.length])))if(o!==i){const d=dot(F.n,f[o].n);if(d>best){best=d;nb=o}}if(nb>=0)s=add(s,f[nb].n);return nb});F.sn=nrm(s);delete F.k});
+  return f}
+
+/* ---------- componentes (mm; X para as pontas das lanças, Y esquerda, Z para cima; eixo traseiro em X=0) ---------- */
+const OR="#e2681e",ST="#b9c0c8",DK="#41454c",TY="#2a2b2e",BLU="#2160c4",SL="#dde2e7",YW=722;
+const TIRE=[[104,-44],[120,-51],[172,-51],[192,-42],[202,-22],[202,22],[192,42],[172,51],[120,51],[104,44]];
+const RIM=[[42,-50],[42,-26],[98,-22],[106,-46],[106,46],[98,22],[42,26],[42,50]];
+const ITEM={
+ "IC1200-05":["Mastro (conjunto soldado)","Perfil U 4\" + tubo 100×50×4,75 + chapa 1/4\"","2 colunas de 660 mm, travessas superior e inferior, base do macaco."],
+ "IC1200-01":["Arco superior em U","Tubo SCH40 2.1/2\" ASTM A53","Ø73 × 5,16 mm; 2 curvas R200 em planta e 2 dobras de ≈35°."],
+ "IC1200-02":["Longarina inferior em U","Barra chata 3\" × 1/2\" ASTM A36","Calandrada de cutelo no traçado do arco, a 190 mm do chão."],
+ "IC1200-03":["Chapa lateral","Chapa 1/4\" ASTM A36","Trapézio 390 × 345 mm entre arco e longarina."],
+ "IC1200-04":["Suporte da roda dianteira","Chapa 1/4\" ASTM A36","Garfo de 2 chapas + fechamento; eixo a 1.250 mm do eixo traseiro."],
+ "IC1200-06":["Braços da direção","Tubo 100 × 50 × 4,75","Braço superior horizontal e escora diagonal."],
+ "IC1200-07":["Manga da direção","Tubo SCH40 2.1/2\"","300 mm, anel de desgaste UHMW e graxeiros."],
+ "IC1200-08":["Coluna de direção","Tubo SCH80 2\"","360 mm, apoiada em rolamento axial 51112."],
+ "IC1200-09":["Garfo da roda traseira","Chapa 3/8\" ASTM A36","Dobrado em U, soldado na base da coluna."],
+ "IC1200-10":["Roda pneumática 4.00-8","Pneu 10 lonas, aro 3.00D-8, 2 × 6205-2RS","Ø404 × 100 mm. Componente comprado."],
+ "IC1200-11":["Eixo da roda traseira","SAE 1045 Ø25,4","200 mm, pontas M24 com porca autotravante."],
+ "IC1200-12":["Eixo da roda dianteira","SAE 1045 Ø25,4","210 mm, pontas M24 com porca autotravante."],
+ "IC1200-13":["Carro porta-lanças","Chapa 3/8\" + barra chata 4\" × 3/4\"","Placas laterais, barras porta-lanças e olhais das correntes."],
+ "IC1200-14":["Conjunto rolete-guia","2 × rolamento 6205-2RS + eixo SAE 1045","Corre dentro do perfil U do mastro."],
+ "IC1200-15":["Lança","Barra chata 3\" × 2\" + 3\" × 1.1/4\" ASTM A36","Lâmina 1.110 mm, haste e ganchos; abertura 196–696 mm."],
+ "IC1200-16":["Pino-trava da lança","SAE 1045 Ø3/4\"","Com argola; trava a posição da lança."],
+ "IC1200-17":["Macaco hidráulico garrafa 8 t","Componente comprado","Curso hidráulico 147 mm; em 2:1 eleva o carro até 250 mm."],
+ "IC1200-18":["Cabeçote com rodas dentadas","Tubo 100 × 50 + ASA 80 de 12 dentes","Montado sobre o pistão do macaco."],
+ "IC1200-19":["Corrente de elevação","Corrente de rolos ASA 80-1","Fixa na travessa inferior, passa pela roda dentada e prende no carro."],
+ "IC1200-20":["Timão","Tubo SCH40 1.1/4\"","Articulado em garfo no topo da coluna, pino Ø3/4\"."],
+ "IC1200-21":["Pega-mão rebatível","Tubo SCH40 1\"","Laço com manoplas e mola de retorno."],
+ "IC1200-22":["Placa de identificação","Alumínio gravado","Capacidade 1.200 kg, fabricante, ano e nº de série."]};
+const QTY={"IC1200-16":2,"IC1200-19":2};
+const P=[];
+const part=(name,pn,ex,build)=>P.push({name,pn,ex,build});
+const mesh=(color,lift,fn)=>{M=[];fn();return{color,lift,f:finish(M)}};
+const wheel=(x,y)=>[mesh(TY,0,()=>lathe([x,y,202],[0,1,0],TIRE,28)),mesh(DK,0,()=>lathe([x,y,202],[0,1,0],RIM)),mesh(SL,0,()=>cyl([x,y-55,202],[x,y+55,202],24,12))];
+const axle=(x,y,h,g)=>mesh(ST,0,()=>{cyl([x,y-h,202],[x,y+h,202],12.7,12);cyl([x,y+g,202],[x,y+g+20,202],19,6);cyl([x,y-g,202],[x,y-g-20,202],19,6)});
+const slope=s=>[[1000,s*YW,330],[853,s*YW,433.6],[707,s*YW,536.4],[560,s*YW,640],[505,s*YW,686],[463.5,s*YW,700]];
+const lng=s=>[[1000,s*YW,190],[860,s*YW,190],[720,s*YW,190],[580,s*YW,190],[443.6,s*YW,190]];
+
+part("Mastro","IC1200-05",[0,0,0],()=>[mesh(OR,0,()=>{for(const s of[1,-1]){B(300,401.6,s*425.4,s*430,100,760,1,1,3);B(300,307.6,s*390,s*430,100,760,1,1,3);B(394,401.6,s*390,s*430,100,760,1,1,3)}
+    B(300,400,-430,430,710,760,1,4,1);B(250,300,-430,430,160,210,1,4,1);B(250,380,-90,90,210,216.4)})]);
+part("Arco superior","IC1200-01",[0,0,600],()=>[mesh(OR,0,()=>sweep([...slope(-1),...arc(463.5,-522,700,200,-90,-180,7).slice(1),[263.5,-260,700],[263.5,0,700],[263.5,260,700],...arc(463.5,522,700,200,180,90,7),...slope(1).reverse().slice(1)],circ(36.5,24)))]);
+part("Longarina inferior","IC1200-02",[0,0,-230],()=>[mesh(OR,0,()=>sweep([...lng(-1),...arc(443.6,-522,190,200,-90,-180,7).slice(1),[243.6,-260,190],[243.6,0,190],[243.6,260,190],...arc(443.6,522,190,200,180,90,7),...lng(1).reverse().slice(1)],[[-6.35,-38.1],[6.35,-38.1],[6.35,38.1],[-6.35,38.1]]))]);
+for(const s of[1,-1])part("Chapa lateral","IC1200-03",[60,s*300,120],()=>[mesh(OR,0,()=>plate([[600,228],[990,228],[990,300],[600,575]],s*YW-3.2,s*YW+3.2))]);
+for(const s of[1,-1])part("Suporte da roda","IC1200-04",[180,s*330,-40],()=>[mesh(OR,0,()=>{const pg=[[990,140],[1210,140],[1290,185],[1290,235],[1215,290],[990,345]];plate(pg,s*(YW+62),s*(YW+68.35));plate(pg,s*(YW-62),s*(YW-68.35));B(984,990,s*(YW-68.35),s*(YW+68.35),140,345)})]);
+part("Braços da direção","IC1200-06",[-260,0,60],()=>[mesh(OR,0,()=>{B(36,226.5,-50,50,690,740,2);beam([45,0,505],[240,0,222],100,50,[0,1,0])})]);
+part("Manga da direção","IC1200-07",[-560,0,120],()=>[mesh(OR,0,()=>cyl([0,0,445],[0,0,745],36.5,24))]);
+part("Coluna de direção","IC1200-08",[-560,0,420],()=>[mesh(ST,0,()=>cyl([0,0,440],[0,0,800],30.2,20)),mesh(DK,0,()=>cyl([0,0,745],[0,0,762],42.5,24))]);
+part("Garfo traseiro","IC1200-09",[-560,0,-40],()=>[mesh(OR,0,()=>{B(-75,75,-71.5,71.5,430,440);for(const s of[1,-1])plate([[-55,160],[55,160],[72,430],[-72,430]],s*62,s*71.5)})]);
+part("Roda 4.00-8","IC1200-10",[-900,0,-40],()=>wheel(0,0));
+for(const s of[1,-1])part("Roda 4.00-8","IC1200-10",[220,s*620,-40],()=>wheel(1250,s*YW));
+part("Eixo traseiro","IC1200-11",[-900,260,60],()=>[axle(0,0,95,71.5)]);
+for(const s of[1,-1])part("Eixo dianteiro","IC1200-12",[220,s*860,60],()=>[axle(1250,s*YW,105,68.4)]);
+part("Carro porta-lanças","IC1200-13",[380,0,160],()=>[mesh(OR,1,()=>{for(const s of[1,-1]){B(330,451,s*375,s*384.5,60,440,1,1,2);B(350,372,s*360,s*375,100,140)}B(451,470,-384.5,384.5,330,431.6,1,3);B(451,470,-384.5,384.5,100,201.6,1,3)}),
+  mesh(ST,1,()=>{for(const s of[1,-1])for(const z of[130,410])cyl([350.8,s*384.5,z],[350.8,s*392,z],12.7,12)})]);
+for(const s of[1,-1])part("Rolete-guia","IC1200-14",[380,s*230,160],()=>[mesh(ST,1,()=>{for(const z of[130,410])cyl([350.8,s*392,z],[350.8,s*407,z],26,20)})]);
+for(const s of[1,-1])part("Lança","IC1200-15",[760,s*260,120],()=>{const a=s*242-38.1,b=s*242+38.1;return[mesh(OR,1,()=>{B(470,1480,a,b,40,90.8,6);plate([[1480,40],[1585,40],[1585,52],[1480,90.8]],a,b);B(470,501.75,a,b,90.8,448,1,1,3);B(444,470,a,b,431.6,448);B(444,451,a,b,395,431.6);B(444,451,a,b,100,135)})]});
+part("Pinos-trava","IC1200-16",[760,0,460],()=>[mesh(ST,1,()=>{for(const s of[1,-1]){cyl([486,s*242,448],[486,s*242,478],9.5,14);cyl([486,s*242,478],[486,s*242,483],16,14)}})]);
+part("Macaco hidráulico 8 t","IC1200-17",[-150,0,520],()=>[mesh(BLU,0,()=>{B(251,370,-60,60,216.4,236);cyl([311,0,236],[311,0,386],37.5,24);cyl([311,0,386],[311,0,398],31,24);cyl([311,48,245],[311,48,340],10,14)}),
+  mesh(DK,0,()=>cyl([311,50,300],[311,150,330],7,10)),mesh(ST,.5,()=>cyl([311,0,250],[311,0,440],18,20))]);
+part("Cabeçote","IC1200-18",[-150,0,700],()=>[mesh(OR,.5,()=>{B(286,336,-370,370,440,470,1,4);for(const s of[1,-1]){B(296,326,s*323,s*329,470,515);B(296,326,s*361,s*367,470,515)}}),
+  mesh(ST,.5,()=>{for(const s of[1,-1]){cyl([311,s*339,495],[311,s*351,495],49,24);cyl([311,s*323,495],[311,s*367,495],12.7,12)}})]);
+part("Correntes","IC1200-19",[-150,0,620],L=>{const zs=495+L/2;return[mesh(DK,0,()=>{for(const s of[1,-1]){const y=s*345;B(252,272,y-12,y+12,210,zs,1,1,3);B(350,370,y-12,y+12,120+L,zs,1,1,3);B(246,278,y-17,y+17,210,222);
+  const pts=Array.from({length:9},(_,i)=>{const a=Math.PI-Math.PI*i/8;return[311+49*Math.cos(a),y,zs+49*Math.sin(a)]});for(let i=0;i<8;i++)beam(pts[i],pts[i+1],24,20,[0,1,0])}})]});
+part("Timão","IC1200-20",[-760,0,620],()=>[mesh(OR,0,()=>{for(const s of[1,-1])B(-22,22,s*25,s*34.5,775,818);cyl([0,-24,796],[0,24,796],20,16);cyl([-10,0,806],[-230,0,1030],21.1,16)}),mesh(ST,0,()=>cyl([0,-42,796],[0,42,796],9.5,12))]);
+{const T=[-230,0,1030],d=nrm([-220,0,224]),Q=(a,b)=>add(T,add(mul(d,a),[0,b,0]));
+part("Pega-mão","IC1200-21",[-960,0,820],()=>[mesh(OR,0,()=>sweep([Q(15,-45),Q(55,-150),Q(178,-150),Q(178,150),Q(55,150),Q(15,45)],circ(16.7,12),true)),mesh(TY,0,()=>{cyl(Q(178,-140),Q(178,-40),20,16);cyl(Q(178,40),Q(178,140),20,16);cyl(Q(8,-22),Q(8,22),23,14)})]);}
+part("Placa de identificação","IC1200-22",[0,260,80],()=>[mesh(SL,0,()=>B(320,380,430,433,560,620))]);
+const dynIdx=P.findIndex(p=>p.pn=="IC1200-19");
+
+/* numeração: itens na ordem da árvore, instâncias <n> por peça */
+const order=[...new Set(P.map(p=>p.pn))],cnt={};
+P.forEach(p=>{cnt[p.pn]=(cnt[p.pn]||0)+1;p.inst=cnt[p.pn];p.item=order.indexOf(p.pn)+1});
+let lift=0,ex=0,exT=0,sel=-1,bal=false,iso=false,mode="se",auto=!matchMedia("(prefers-reduced-motion:reduce)").matches;
+function build(p){p.meshes=p.build(lift);let c=[0,0,0],k=0;for(const m of p.meshes)for(const f of m.f){c=add(c,f.c);k++}p.anchor=mul(c,1/k);p.al=p.meshes[0].lift}
+P.forEach(build);
+
+/* ---------- câmera e desenho ---------- */
+const $=id=>document.getElementById(id),sv=$("sv"),vp=$("vp");
+const VIEWS=[["Isométrica",-135,35.26,"I"],["Trimétrica",-150,24,"T"],["Frontal",0,0,"1"],["Posterior",180,0,"2"],["Esquerda",90,0,"3"],["Direita",-90,0,"4"],["Superior",-90,89.9,"5"]];
+let yaw=-150*R,pitch=24*R,zoom=1,tYaw=yaw,tPitch=pitch,tZoom=1,panX=0,panY=0,vname="Trimétrica",dirty=true;
+const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const SELC=[70,150,235],SPEC={[TY]:.12,[DK]:.35,[SL]:.6},f1=v=>v.toFixed(1);
+function render(){
+  const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const cp=Math.cos(pitch),f=[cp*Math.cos(yaw),cp*Math.sin(yaw),Math.sin(pitch)],r=[-Math.sin(yaw),Math.cos(yaw),0],u=crs(f,r);
+  const tgt=[700-140*ex,0,380+180*ex],D=7000,C=add(tgt,mul(f,D)),sc=Math.min(W/2150,H/1450)*zoom/(1+.75*ex);
+  const Lt=nrm(add(add(mul(r,-.4),mul(u,.75)),mul(f,.6))),Hf=nrm(add(Lt,f));
+  const pr=w=>{const d=sub(w,C),k=D/(-dot(d,f))*sc;return[W/2+panX+dot(d,r)*k,H/2+panY-dot(d,u)*k]};
+  const pt=a=>f1(a[0])+" "+f1(a[1]);
+  let s="";
+  if(pitch>.05&&mode!="wf"){const sh=Array.from({length:36},(_,i)=>pr([650+980*Math.cos(i/36*TAU),820*Math.sin(i/36*TAU),0]));s+=`<path d="M${sh.map(pt).join("L")}Z" fill="#203040" opacity="${.07*(1-ex)}"/>`}
+  if(ex>.02){let d="";P.forEach(p=>{if(p.ex.some(v=>v)){const z=[0,0,lift*p.al];d+=`M${pt(pr(add(p.anchor,z)))}L${pt(pr(add(add(p.anchor,z),mul(p.ex,ex))))}`}});s+=`<path d="${d}" stroke="#4a5058" stroke-width=".9" stroke-dasharray="10 4 2 4" fill="none"/>`}
+  const out=[];let wire="";
+  P.forEach((p,pi)=>{const po=mul(p.ex,ex),isSel=pi===sel,dim=iso&&sel>=0&&!isSel;
+    for(const m of p.meshes){const spk=(SPEC[m.color]??1)*85,o=add(po,[0,0,lift*m.lift]),base=isSel?rgb(m.color).map((v,i)=>v*.45+SELC[i]*.55):rgb(m.color);
+      const vis=m.f.map(F=>dot(F.n,sub(C,add(F.c,o)))>0);
+      m.f.forEach((F,i)=>{if(!vis[i]&&mode!="wf")return;const q=F.p.map(v=>pr(add(v,o)));let e="";
+        F.e.forEach((nb,j)=>{if(nb<0||vis[nb]!==vis[i])e+=`M${pt(q[j])}L${pt(q[(j+1)%q.length])}`});
+        if(mode=="wf"){if(vis[i]||F.e.some(nb=>nb<0))wire+=e;return}
+        let col;if(mode=="hlr")col=isSel?"rgb(214,232,251)":"#fff";else{const dif=Math.max(0,dot(F.sn,Lt)),sp=Math.pow(Math.max(0,dot(F.sn,Hf)),36)*spk,k=.4+.6*dif;col=`rgb(${base.map(v=>Math.min(255,Math.round(v*k+sp))).join(",")})`}
+        out.push([dot(sub(C,add(F.c,o)),f),`M${q.map(pt).join("L")}Z`,col,e,pi,dim,isSel])})}});
+  if(mode=="wf")s+=`<path d="${wire}" stroke="#1c2026" stroke-width=".7" fill="none"/>`;
+  out.sort((a,b)=>b[0]-a[0]);
+  const edges=mode=="se"||mode=="hlr";
+  for(const[,d,col,e,pi,dim,isSel]of out){s+=dim?`<path d="${d}" fill="${col}" fill-opacity=".12" data-p="${pi}"/>`:`<path d="${d}" fill="${col}" stroke="${col}" stroke-width=".6" data-p="${pi}"/>`;
+    if(edges&&e&&!dim)s+=`<path d="${e}" stroke="${isSel?"#0b57b0":"#16181b"}" stroke-width="${isSel?1.2:.8}" fill="none" pointer-events="none"/>`}
+  if(bal||ex>.35){const mc=pr(tgt),done=new Set();P.forEach((p,pi)=>{if(done.has(p.item))return;done.add(p.item);
+    const a=pr(add(add(p.anchor,mul(p.ex,ex)),[0,0,lift*p.al]));let dx=a[0]-mc[0],dy=a[1]-mc[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;if(l<8){dx=0;dy=-1}
+    const b=[a[0]+dx*44,a[1]+dy*44],on=pi===sel;
+    s+=`<g data-p="${pi}"><path d="M${pt(a)}L${f1(b[0]-dx*12)} ${f1(b[1]-dy*12)}" stroke="#16181b" stroke-width=".9"/><circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="2.4" fill="#16181b"/><circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="12" fill="${on?"#d6e8fb":"#fff"}" stroke="${on?"#0b57b0":"#16181b"}" stroke-width="1.1"/><text x="${f1(b[0])}" y="${f1(b[1]+4.5)}" text-anchor="middle" font-size="12.5" fill="#16181b" font-family="Segoe UI,system-ui,sans-serif">${p.item}</text></g>`})}
+  /* tríade: X da máquina = X, altura = Y, lado direito = Z (convenção Y para cima) */
+  const o=[44,H-44];for(const[v,c,l]of[[[1,0,0],"#d33","X"],[[0,0,1],"#2a9a2a","Y"],[[0,-1,0],"#2c5fd6","Z"]]){const x=o[0]+dot(v,r)*30,y=o[1]-dot(v,u)*30;
+    s+=`<path d="M${o[0]} ${o[1]}L${f1(x)} ${f1(y)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><text x="${f1(o[0]+dot(v,r)*40)}" y="${f1(o[1]-dot(v,u)*40+4)}" text-anchor="middle" font-size="12" font-weight="600" fill="${c}" font-family="Segoe UI,system-ui,sans-serif">${l}</text>`}
+  sv.innerHTML=s;dirty=false}
+
+/* ---------- interação ---------- */
+const ptr=new Map();let moved=0,downT=null,pinch=0,mid=null,panning=false;
+sv.addEventListener("contextmenu",e=>e.preventDefault());
+sv.addEventListener("pointerdown",e=>{sv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downT=e.target;panning=e.button==2||e.button==1||e.shiftKey;setAuto(false);closeMenus()});
+sv.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const[px,py]=ptr.get(e.pointerId),dx=e.clientX-px,dy=e.clientY-py;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size==1){moved+=Math.abs(dx)+Math.abs(dy);if(panning){panX+=dx;panY+=dy}else{tYaw=yaw=yaw-dx*.009;tPitch=pitch=Math.max(-1.55,Math.min(1.569,pitch+dy*.007))}}
+  else if(ptr.size==2){moved+=99;const[a,b]=[...ptr.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(pinch){tZoom=zoom=Math.max(.3,Math.min(6,zoom*dd/pinch));panX+=m[0]-mid[0];panY+=m[1]-mid[1]}pinch=dd;mid=m}dirty=true});
+const up=e=>{if(ptr.size==1&&moved<6){const t=downT&&downT.closest&&downT.closest("[data-p]");pick(t?+t.dataset.p:-1)}ptr.delete(e.pointerId);if(ptr.size<2){pinch=0;mid=null}};
+sv.addEventListener("pointerup",up);sv.addEventListener("pointercancel",e=>{ptr.delete(e.pointerId);pinch=0;mid=null});
+sv.addEventListener("wheel",e=>{e.preventDefault();tZoom=Math.max(.3,Math.min(6,tZoom*Math.exp(-e.deltaY*.0012)));setAuto(false)},{passive:false});
+sv.addEventListener("dblclick",fit);
+document.addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const v=VIEWS.find(x=>x[3]==e.key.toUpperCase());if(v){view(v);return}if(e.key=="f"||e.key=="F")fit();if(e.key=="Escape"){pick(-1);closeMenus()}
+  const k={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];if(k&&e.target===sv){e.preventDefault();tYaw+=k[0];tPitch=Math.max(-1.55,Math.min(1.569,tPitch+k[1]));setAuto(false)}});
+function view(v){let d=(v[1]*R-tYaw)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;tYaw+=d;tPitch=v[2]*R;vname=v[0];$("stR").textContent=vname+" · MMGS";setAuto(false);closeMenus()}
+function fit(){tZoom=1;panX=panY=0;dirty=true;closeMenus()}
+const mView=$("mView"),mStyle=$("mStyle");
+const STY=[["se","Sombreado com arestas"],["sh","Sombreado"],["hlr","Linhas ocultas removidas"],["wf","Estrutura de arame"]];
+mView.innerHTML=VIEWS.map((v,i)=>`<button data-i="${i}">${v[0]}<kbd>${v[3]}</kbd></button>`).join("");
+mStyle.innerHTML=STY.map(s=>`<button data-m="${s[0]}">${s[1]}</button>`).join("");
+function closeMenus(){mView.hidden=mStyle.hidden=true;$("hView").setAttribute("aria-pressed",false);$("hStyle").setAttribute("aria-pressed",false)}
+$("hView").onclick=()=>{const o=mView.hidden;closeMenus();mView.hidden=!o;$("hView").setAttribute("aria-pressed",o)};
+$("hStyle").onclick=()=>{const o=mStyle.hidden;closeMenus();mStyle.hidden=!o;$("hStyle").setAttribute("aria-pressed",o)};
+$("hFit").onclick=fit;
+mView.onclick=e=>{const b=e.target.closest("button");if(b)view(VIEWS[+b.dataset.i])};
+mStyle.onclick=e=>{const b=e.target.closest("button");if(b){mode=b.dataset.m;dirty=true;closeMenus()}};
+const rEx=$("rEx"),rLift=$("rLift");
+function setEx(v){exT=v;rEx.value=Math.round(v*100);$("oEx").textContent=Math.round(v*100)+"%";$("bExp").setAttribute("aria-pressed",v>0)}
+$("bExp").onclick=()=>setEx(exT>0?0:1);
+rEx.oninput=()=>{setEx(rEx.value/100);ex=exT;dirty=true};
+function setLift(v){lift=v;rLift.value=v;$("oLift").textContent=v+" mm";$("bLiftBtn").setAttribute("aria-pressed",v>0);build(P[dynIdx]);dirty=true}
+rLift.oninput=()=>setLift(+rLift.value);
+let liftAnim=null;$("bLiftBtn").onclick=()=>{const goal=lift>0?0:250;cancelAnimationFrame(liftAnim);const st=()=>{const n=lift+Math.sign(goal-lift)*5;setLift(Math.abs(goal-n)<5?goal:n);if(lift!==goal)liftAnim=requestAnimationFrame(st)};st()};
+function setAuto(v){auto=v;$("bRot").setAttribute("aria-pressed",v)}
+$("bRot").onclick=()=>setAuto(!auto);
+$("bBal").onclick=()=>{bal=!bal;$("bBal").setAttribute("aria-pressed",bal);dirty=true};
+$("bIso").onclick=()=>{iso=!iso;$("bIso").setAttribute("aria-pressed",iso);dirty=true};
+
+/* ---------- árvore, propriedades e lista de materiais ---------- */
+const ICON=`<i><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 5 8 2l6 3v6l-6 3-6-3z" fill="#d9dfe6" stroke="#56606b"/><path d="M2 5l6 3 6-3M8 8v6" fill="none" stroke="#56606b"/></svg></i>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("tlist").innerHTML=P.map((p,i)=>`<li><button data-i="${i}" aria-pressed="false">${ICON}<span>${i==0?"<em>(f)</em> ":""}${esc(p.name)}&lt;${p.inst}&gt;</span></button></li>`).join("");
+$("tlist").onclick=e=>{const b=e.target.closest("button");if(b)pick(+b.dataset.i,true)};
+const qty=pn=>QTY[pn]||P.filter(p=>p.pn==pn).length;
+$("bom").querySelector("tbody").innerHTML=order.map((pn,i)=>`<tr data-pn="${pn}"><td class="c">${i+1}</td><td class="c">${pn}</td><td>${esc(ITEM[pn][0])}<br><small>${esc(ITEM[pn][2])}</small></td><td>${esc(ITEM[pn][1])}</td><td class="c">${qty(pn)}</td></tr>`).join("");
+$("bom").querySelector("tbody").onclick=e=>{const t=e.target.closest("tr");if(t){pick(P.findIndex(p=>p.pn==t.dataset.pn),true);vp.scrollIntoView({behavior:"smooth",block:"nearest"})}};
+const prop=$("prop");
+function pick(i,force){if(i===sel&&!force)i=-1;sel=i;dirty=true;
+  document.querySelectorAll("#tlist button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));
+  const pn=i>=0?P[i].pn:"";document.querySelectorAll("#bom tbody tr").forEach(t=>t.classList.toggle("hit",t.dataset.pn===pn));
+  $("stL").textContent=i<0?"Editando montagem":`${P[i].name}<${P[i].inst}> selecionado`;
+  if(i<0){prop.hidden=true;return}
+  const p=P[i],it=ITEM[p.pn];prop.hidden=false;
+  prop.innerHTML=`<button class="x" aria-label="Fechar">×</button><h3>${esc(p.name)}&lt;${p.inst}&gt;</h3><dl><dt>Item</dt><dd>${p.item}</dd><dt>Nº da peça</dt><dd>${p.pn}</dd><dt>Descrição</dt><dd>${esc(it[0])}</dd><dt>Material</dt><dd>${esc(it[1])}</dd><dt>Detalhe</dt><dd>${esc(it[2])}</dd><dt>Qtd. total</dt><dd>${qty(p.pn)}</dd></dl>`;
+  prop.querySelector(".x").onclick=()=>pick(-1)}
+
+function loop(){
+  if(auto)tYaw-=.0035;
+  const dY=tYaw-yaw,dP=tPitch-pitch,dZ=tZoom-zoom,dE=exT-ex;
+  if(Math.abs(dY)+Math.abs(dP)+Math.abs(dZ)+Math.abs(dE)>1e-4){yaw+=dY*.16;pitch+=dP*.16;zoom+=dZ*.16;ex+=dE*.12;if(Math.abs(exT-ex)<.002)ex=exT;dirty=true}
+  if(dirty)render();requestAnimationFrame(loop)}
+new ResizeObserver(()=>{dirty=true}).observe(vp);
+setAuto(auto);loop();
+}
+</script>
+</body>
+</html>
