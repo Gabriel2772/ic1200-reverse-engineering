@@ -1,6 +1,8 @@
-# AI-Assisted Mechanical Reverse Engineering — IW8 IC1200
+# AI-Assisted Mechanical Reverse Engineering — IC1200
 
-An independent mechanical reverse-engineering case study and interactive, browser-based 3D visualization of the IW8 IC1200 all-terrain hydraulic pallet truck (product code 10912).
+An independent mechanical reverse-engineering case study and interactive, browser-based 3D visualization of the IC1200 all-terrain hydraulic pallet truck (product code 10912).
+
+[Open the interactive 3D viewer](https://gabriel2772.github.io/ic1200-reverse-engineering/)
 
 ## Project overview
 
@@ -40,16 +42,12 @@ The application is contained in a single `index.html` file and does not require 
 
 Download `index.html` and open it in a modern browser. To host it, publish the repository's root directory with GitHub Pages.
 
-## Reference
-
-- [IW8 — IC1200 all-terrain pallet truck](https://www.iw8.com.br/produto/transpaleteira-todo-terreno-ic1200.html)
-
 ## Engineering limitations
 
-This is an illustrative reverse-engineering model, not an official IW8 design, certified CAD model or manufacturing drawing. Component identifiers, material assumptions and some dimensions are reconstructed or estimated; they must not be treated as an official parts catalogue. No structural, hydraulic, fatigue, stability or load-capacity verification is claimed. Manufacturing or load-handling use requires verified measurements, an engineering design and professional validation.
+This is an illustrative reverse-engineering model, not an official production design, certified CAD model or manufacturing drawing. Component identifiers, material assumptions and some dimensions are reconstructed or estimated; they must not be treated as an official parts catalogue. No structural, hydraulic, fatigue, stability or load-capacity verification is claimed. Manufacturing or load-handling use requires verified measurements, an engineering design and professional validation.
 
 ## Author
 
 José Gabriel do Amaral Basilio de Souza — [GitHub](https://github.com/Gabriel2772)
 
-Independent portfolio project; not affiliated with or endorsed by IW8.
+Independent portfolio project.
